@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { APIProvider } from '@vis.gl/react-google-maps';
+import { useMemo, useState } from 'react';
 import { FileText, Image as ImageIcon, MessageSquare } from 'lucide-react';
 import { ArcGisDataTable } from './components/ArcGisDataTable';
-import { CampusGoogleMap } from './components/CampusGoogleMap';
+import { CampusLeafletMap } from './components/CampusLeafletMap';
 import { ClimateTopographyPanel } from './components/ClimateTopographyPanel';
 import { GisAssistantPanel } from './components/GisAssistantPanel';
 import { MultimodalMapAnalyzer } from './components/MultimodalMapAnalyzer';
@@ -54,12 +53,7 @@ const NAV_TABS: { id: WorkspaceTab; label: string }[] = [
   { id: 'report', label: 'التقرير الذكي' },
 ];
 
-const BUILD_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
-
 export default function App() {
-  const [mapsApiKey, setMapsApiKey] = useState<string>(BUILD_MAPS_API_KEY);
-  const [quotaExceeded, setQuotaExceeded] = useState(false);
-
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
   const [mapSidebarTab, setMapSidebarTab] = useState<MapSidebarTab>('assistant');
   const [mapSubTab, setMapSubTab] = useState<MapSubTab>('all');
@@ -91,30 +85,7 @@ export default function App() {
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [reportData, setReportData] = useState<TechnicalReportData | null>(null);
-
-  useEffect(() => {
-    const handleQuotaExceeded = () => setQuotaExceeded(true);
-    window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
-    return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
-  }, []);
-
-  useEffect(() => {
-    if (BUILD_MAPS_API_KEY) return;
-    let active = true;
-    fetch('/api/maps-config')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { apiKey?: string } | null) => {
-        if (active && data?.apiKey) {
-          setMapsApiKey(data.apiKey);
-        }
-      })
-      .catch(() => {
-        // Fallback handled gracefully by UI state
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const [open3DSignal, setOpen3DSignal] = useState(0);
 
   const rankedSites = useMemo(
     () => scoreAndRankSites(rawSites, weights, DEFAULT_WEIGHTS),
@@ -225,29 +196,8 @@ export default function App() {
     }
   };
 
-  const appShell = (
+  return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      {/* Two-Tier Google Maps Quota Handling Banner (Case A) */}
-      {quotaExceeded && (
-        <div
-          dir="ltr"
-          className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm no-print"
-        >
-          <span>
-            Google Maps Platform quota reached. If you are the app owner, visit{' '}
-            <a
-              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline font-semibold text-amber-950 hover:text-amber-800"
-            >
-              maps developer site
-            </a>{' '}
-            for instructions to update your account.
-          </span>
-        </div>
-      )}
-
       {/* Strict 3-Zone Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200 no-print">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
@@ -385,6 +335,12 @@ export default function App() {
             sites={rankedSites}
             onNavigateTab={(tab) => setActiveTab(tab)}
             onSelectClassOnMap={handleSelectClassOnMap}
+            onSelectSiteOnMap={(id) => {
+              setSelectedSiteId(id);
+              setSelectedCorridorId(null);
+              setMapSubTab('interactive');
+              setActiveTab('map');
+            }}
           />
         )}
 
@@ -439,44 +395,40 @@ export default function App() {
 
               {(mapSubTab === 'all' || mapSubTab === 'interactive') && (
                 <>
-                  {mapsApiKey ? (
-                    <CampusGoogleMap
-                      sites={rankedSites}
-                      corridors={CAMPUS_LIGHTING_CORRIDORS}
-                      transformers={INITIAL_TRANSFORMERS}
-                      gridLines={INITIAL_GRID_LINES}
-                      selectedSiteId={selectedSite?.id ?? null}
-                      onSelectSite={(id) => {
-                        setSelectedSiteId(id);
-                        setSelectedCorridorId(null);
-                      }}
-                      selectedCorridorId={selectedCorridorId}
-                      onSelectCorridor={setSelectedCorridorId}
-                      classFilter={classFilter}
-                      onChangeClassFilter={setClassFilter}
-                      layerMode={layerMode}
-                      onChangeLayerMode={setLayerMode}
-                      mapType={mapType}
-                      onChangeMapType={setMapType}
-                      showPowerGrid={showPowerGrid}
-                      onTogglePowerGrid={() => setShowPowerGrid((v) => !v)}
-                    />
-                  ) : (
-                    <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-2">
-                      <h2 className="text-sm font-bold text-slate-900">
-                        خرائط Google Maps Platform جاهزة للربط
-                      </h2>
-                      <p className="text-xs text-slate-600">
-                        لم يتم العثور على مفتاح VITE_GOOGLE_MAPS_API_KEY في بيئة التشغيل الحالية. أعد تشغيل الخادم أو تحقق من إعدادات مفتاح الخرائط لعرض الخريطة التفاعلية.
-                      </p>
-                    </div>
-                  )}
+                  <CampusLeafletMap
+                    sites={rankedSites}
+                    corridors={CAMPUS_LIGHTING_CORRIDORS}
+                    transformers={INITIAL_TRANSFORMERS}
+                    gridLines={INITIAL_GRID_LINES}
+                    selectedSiteId={selectedSite?.id ?? null}
+                    onSelectSite={(id) => {
+                      setSelectedSiteId(id);
+                      setSelectedCorridorId(null);
+                    }}
+                    selectedCorridorId={selectedCorridorId}
+                    onSelectCorridor={setSelectedCorridorId}
+                    classFilter={classFilter}
+                    onChangeClassFilter={setClassFilter}
+                    layerMode={layerMode}
+                    onChangeLayerMode={setLayerMode}
+                    mapType={mapType}
+                    onChangeMapType={setMapType}
+                    showPowerGrid={showPowerGrid}
+                    onTogglePowerGrid={() => setShowPowerGrid((v) => !v)}
+                    open3DSignal={open3DSignal}
+                  />
 
                   <SiteInspector
                     site={selectedSite}
                     corridor={selectedCorridor}
                     onAskAssistant={handleAskAssistant}
                     onGenerateReport={(s) => void handleGenerateReport('site', s)}
+                    onOpen3DPreview={(s) => {
+                      setSelectedSiteId(s.id);
+                      setSelectedCorridorId(null);
+                      setMapSubTab((prev) => (prev === 'suitability' ? 'all' : prev));
+                      setOpen3DSignal((n) => n + 1);
+                    }}
                   />
                 </>
               )}
@@ -509,6 +461,7 @@ export default function App() {
                   {rankedSites.map((site) => {
                     const isSelected = site.id === selectedSite?.id && !selectedCorridor;
                     const isSwMaps = site.sourceType === 'sw_maps';
+                    const isTopRank = site.rank === 1;
                     return (
                       <button
                         key={site.id}
@@ -519,12 +472,23 @@ export default function App() {
                           setMapSubTab((prev) => (prev === 'suitability' ? 'all' : prev));
                         }}
                         className={`w-full px-4 py-2.5 text-right transition-colors cursor-pointer ${
-                          isSelected ? 'bg-amber-50/80' : 'hover:bg-slate-50'
+                          isSelected
+                            ? 'bg-amber-50/80'
+                            : isTopRank
+                            ? 'bg-emerald-50/50 hover:bg-emerald-50/80'
+                            : 'hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-slate-900 truncate">
-                            #{site.rank} {site.name.replace(' — جامعة قنا', '')}
+                          <span className="text-xs font-semibold text-slate-900 truncate flex items-center gap-1.5">
+                            <span className="truncate">
+                              #{site.rank} {site.name.replace(' — جامعة قنا', '')}
+                            </span>
+                            {isTopRank && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[9.5px] font-bold shrink-0">
+                                الأفضل
+                              </span>
+                            )}
                           </span>
                           <span className="text-[11px] font-mono-tabular font-bold text-emerald-700 shrink-0">
                             {site.suitabilityScore}/100
@@ -684,20 +648,5 @@ export default function App() {
         </div>
       </footer>
     </div>
-  );
-
-  if (!mapsApiKey) {
-    return appShell;
-  }
-
-  return (
-    <APIProvider
-      apiKey={mapsApiKey}
-      language="ar"
-      region="EG"
-      libraries={['marker']}
-    >
-      {appShell}
-    </APIProvider>
   );
 }

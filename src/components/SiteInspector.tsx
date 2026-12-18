@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, MessageSquare } from 'lucide-react';
+import { Award, Box, FileText, MessageSquare } from 'lucide-react';
 import { LightingCorridor, ScoredCampusSite } from '../types/gis';
 
 interface SiteInspectorProps {
@@ -7,6 +7,7 @@ interface SiteInspectorProps {
   corridor: LightingCorridor | null;
   onAskAssistant: (prompt: string) => void;
   onGenerateReport: (site: ScoredCampusSite) => void;
+  onOpen3DPreview?: (site: ScoredCampusSite) => void;
 }
 
 export const SiteInspector: React.FC<SiteInspectorProps> = ({
@@ -14,6 +15,7 @@ export const SiteInspector: React.FC<SiteInspectorProps> = ({
   corridor,
   onAskAssistant,
   onGenerateReport,
+  onOpen3DPreview,
 }) => {
   if (corridor) {
     return (
@@ -90,7 +92,7 @@ export const SiteInspector: React.FC<SiteInspectorProps> = ({
   if (!site) {
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-6 text-center text-sm text-slate-500">
-        اختر أي محور إنارة أو موقع مبنى على خريطة Google Maps لعرض تفاصيله الهندسية والمكانية.
+        اختر أي محور إنارة أو موقع مبنى على الخريطة التفاعلية لعرض تفاصيله الهندسية والمكانية.
       </div>
     );
   }
@@ -182,6 +184,21 @@ export const SiteInspector: React.FC<SiteInspectorProps> = ({
         </div>
       </div>
 
+      {site.rank === 1 && (
+        <div className="mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 flex items-start gap-2.5">
+          <Award className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+          <div className="text-xs text-emerald-950 leading-relaxed">
+            <span className="font-bold text-emerald-800 ml-1.5">
+              الأفضل للمحطة · الاختيار الأول:
+            </span>
+            <span>
+              {site.recommendationReason ??
+                'يتصدر جميع المواقع وفق أعلى درجة ملاءمة مكانية وفنية داخل حرم جامعة قنا.'}
+            </span>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-b border-slate-100">
         <div>
           <div className="text-xs text-slate-500">المساحة الصافية</div>
@@ -231,7 +248,17 @@ export const SiteInspector: React.FC<SiteInspectorProps> = ({
 
       <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-xs text-slate-600 leading-relaxed max-w-xl">{site.notes}</p>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {site.id === 'QNA-SWM-01' && onOpen3DPreview && (
+            <button
+              type="button"
+              onClick={() => onOpen3DPreview(site)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Box className="w-3.5 h-3.5" />
+              <span>مجسم المحطة 3D</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() =>

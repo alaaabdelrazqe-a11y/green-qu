@@ -37,8 +37,8 @@ export const GisAssistantPanel: React.FC<GisAssistantPanelProps> = ({
       id: 'welcome',
       role: 'assistant',
       content: `مرحباً بك في المستشار الذكي لمشروع الطاقة الشمسية بجامعة قنا. المنظومة تغطي 2,034 نقطة صالحة (بإنتاج 155,107.18 kWh/سنة) إلى جانب ${sites.length} مواقع داخل الحرم (3 مواقع رصد ميداني SW Maps و4 مواقع مقترحة من التحليل المكاني GIS)، ويتصدرها "${
-        topSite?.name ?? 'موقع عند كلية الصيدلة — جامعة قنا'
-      }" بدرجة ${topSite?.suitabilityScore ?? 97.2}/100. يمكنك طرح أي سؤال عن فئات Weighte_va أو أثر المناخ والتضاريس.`,
+        topSite?.name ?? 'موقع خلف كلية الصيدلة — جامعة قنا'
+      }" بدرجة ${topSite?.suitabilityScore ?? 97.9}/100. يمكنك طرح أي سؤال عن فئات Weighte_va أو أثر المناخ والتضاريس.`,
       timestamp: 'الآن',
     },
   ]);
@@ -126,7 +126,7 @@ export const GisAssistantPanel: React.FC<GisAssistantPanelProps> = ({
     'حلل توزيع الـ 2,034 عموداً على فئات Weighte_va ولماذا تتركز الفئة 3 بنسبة 50.1%؟',
     topSite
       ? `لماذا تم اختيار ${topSite.name} كأفضل موقع للأسطح الكهروضوئية؟`
-      : 'لماذا تم اختيار موقع عند كلية الصيدلة كأفضل موقع؟',
+      : 'لماذا تم اختيار موقع خلف كلية الصيدلة كأفضل موقع؟',
     selectedCorridor
       ? `قيّم محور "${selectedCorridor.name}" من حيث الإشعاع ومنسوب الـ DEM.`
       : 'كيف يؤثر مناخ قنا (الحرارة 42°C والغبار) ومنسوب السيول <81 م على التصميم؟',

@@ -64,6 +64,7 @@ export const TopBuildingsComparisonCard: React.FC<TopBuildingsComparisonCardProp
           <tbody className="divide-y divide-slate-100 text-xs">
             {sites.map((site, idx) => {
               const priorityRank = idx + 1;
+              const isTopRank = priorityRank === 1;
               const isSelected = site.id === selectedSiteId;
               const isSwMaps = site.sourceType === 'sw_maps';
               const annualKwh = Math.round(site.annualOutputMwh * 1000);
@@ -74,14 +75,26 @@ export const TopBuildingsComparisonCard: React.FC<TopBuildingsComparisonCardProp
                   key={site.id}
                   onClick={() => onSelectSite(site.id)}
                   className={`transition-colors cursor-pointer ${
-                    isSelected ? 'bg-amber-50/70' : 'hover:bg-slate-50'
+                    isSelected
+                      ? 'bg-amber-50/70'
+                      : isTopRank
+                      ? 'bg-emerald-50/50 hover:bg-emerald-50/80'
+                      : 'hover:bg-slate-50'
                   }`}
                 >
                   <td className="py-3 px-4 whitespace-nowrap font-mono-tabular font-bold text-slate-900">
                     #{priorityRank}
                   </td>
-                  <td className="py-3 px-4 min-w-[250px]">
-                    <div className="font-semibold text-slate-900">{site.name}</div>
+                  <td className="py-3 px-4 min-w-[270px]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-slate-900">{site.name}</span>
+                      {isTopRank && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-bold">
+                          <Award className="w-3 h-3" />
+                          <span>الأفضل للمحطة · الاختيار الأول</span>
+                        </span>
+                      )}
+                    </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
@@ -96,6 +109,11 @@ export const TopBuildingsComparisonCard: React.FC<TopBuildingsComparisonCardProp
                       </span>
                       <span className="font-mono-tabular text-slate-500">{site.code}</span>
                     </div>
+                    {isTopRank && site.recommendationReason && (
+                      <p className="mt-1 text-[10.5px] text-emerald-900 leading-relaxed max-w-md">
+                        {site.recommendationReason}
+                      </p>
+                    )}
                   </td>
                   <td className="py-3 px-4 font-mono-tabular text-[11px] text-slate-700 text-left whitespace-nowrap">
                     <div>

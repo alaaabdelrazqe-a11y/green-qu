@@ -331,12 +331,17 @@ export const ArcGisDataTable: React.FC<ArcGisDataTableProps> = ({
             <tbody className="divide-y divide-slate-100 text-xs">
               {filteredSites.map((site) => {
                 const isSelected = site.id === selectedSiteId;
+                const isTopRank = site.rank === 1;
                 return (
                   <tr
                     key={site.id}
                     onClick={() => onSelectSite(site.id)}
                     className={`transition-colors cursor-pointer ${
-                      isSelected ? 'bg-amber-50/70' : 'hover:bg-slate-50'
+                      isSelected
+                        ? 'bg-amber-50/70'
+                        : isTopRank
+                        ? 'bg-emerald-50/45 hover:bg-emerald-50/75'
+                        : 'hover:bg-slate-50'
                     }`}
                   >
                     <td className="py-3 px-4 font-mono-tabular font-bold text-slate-900 whitespace-nowrap">
@@ -351,8 +356,15 @@ export const ArcGisDataTable: React.FC<ArcGisDataTableProps> = ({
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-4 min-w-[240px]">
-                      <div className="font-semibold text-slate-900">{site.name}</div>
+                    <td className="py-3 px-4 min-w-[260px]">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-slate-900">{site.name}</span>
+                        {isTopRank && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-bold">
+                            الأفضل للمحطة
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-1.5">
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${

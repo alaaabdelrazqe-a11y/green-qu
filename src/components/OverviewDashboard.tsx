@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Compass, MapPin, Sun, Zap } from 'lucide-react';
+import { ArrowLeft, Award, Compass, MapPin, Sun, Zap } from 'lucide-react';
 import {
   LIGHTING_PROJECT_TOTALS,
   QENA_CLIMATE_SPECS,
@@ -12,13 +12,16 @@ interface OverviewDashboardProps {
   sites: ScoredCampusSite[];
   onNavigateTab: (tab: 'map' | 'climate' | 'scenarios' | 'data' | 'report') => void;
   onSelectClassOnMap: (cls: WeighteClass) => void;
+  onSelectSiteOnMap?: (siteId: string) => void;
 }
 
 export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
   sites,
   onNavigateTab,
   onSelectClassOnMap,
+  onSelectSiteOnMap,
 }) => {
+  const topSite = sites[0] ?? null;
   const maxClassEnergy = Math.max(
     ...SUITABILITY_CLASSES_STATS.map((c) => c.totalEnergyKwh)
   );
@@ -27,6 +30,66 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Top Choice Highlight Banner (#1 Recommended Station Site) */}
+      {topSite && (
+        <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5 max-w-4xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-700 text-white text-[11px] font-bold">
+                <Award className="w-3.5 h-3.5" />
+                <span>الأفضل للمحطة · الاختيار الأول (#{topSite.rank})</span>
+              </span>
+              <span className="text-[11px] font-semibold text-emerald-900 bg-white/80 border border-emerald-200 px-2 py-0.5 rounded">
+                فئة {topSite.weighteClass} · مقترحة جداً ({topSite.suitabilityScore}/100)
+              </span>
+              <span className="text-[11px] font-mono-tabular text-emerald-800">
+                {topSite.lat.toFixed(6)}°N, {topSite.lng.toFixed(6)}°E
+              </span>
+            </div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+              {topSite.name}
+            </h2>
+            <p className="text-xs text-slate-700 leading-relaxed">
+              {topSite.recommendationReason ?? topSite.notes}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="grid grid-cols-3 gap-2 text-center bg-white border border-emerald-200/80 rounded-lg px-3 py-2 text-[11px]">
+              <div>
+                <div className="text-slate-500">المساحة</div>
+                <div className="font-bold font-mono-tabular text-slate-900">
+                  {topSite.usableAreaSqm.toLocaleString('en-US')} م²
+                </div>
+              </div>
+              <div className="border-r border-slate-100 pr-2">
+                <div className="text-slate-500">القدرة</div>
+                <div className="font-bold font-mono-tabular text-emerald-700">
+                  {topSite.capacityKw} kWp
+                </div>
+              </div>
+              <div className="border-r border-slate-100 pr-2">
+                <div className="text-slate-500">المحول</div>
+                <div className="font-bold font-mono-tabular text-slate-900">
+                  {topSite.gridDistanceM} م
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                onSelectSiteOnMap ? onSelectSiteOnMap(topSite.id) : onNavigateTab('map')
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              <span>عرض على الخريطة</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Analytical Split: Suitability Classes Bar Distribution + Engineering Spec Sheet */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Suitability Distribution Chart & Class Breakdown */}

@@ -88,6 +88,8 @@ export interface CampusSiteRaw {
   polygon?: { lat: number; lng: number }[];
   sourceType?: 'sw_maps' | 'gis_proposed';
   surveyMethod?: string;
+  isTopChoice?: boolean;
+  recommendationReason?: string;
   notes: string;
 }
 
