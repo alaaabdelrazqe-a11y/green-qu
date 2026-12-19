@@ -307,30 +307,72 @@ ${userFocusPrompt ? `محور التركيز: ${userFocusPrompt}` : ""}
   }
 
   app.post("/api/gis/report", async (req: Request, res: Response) => {
+    const { scope, site, allSites, corridors, weights, calculatorSummary } = req.body ?? {};
+    const isCampus = scope === "campus";
+    const siteCount = Array.isArray(allSites) && allSites.length > 0 ? allSites.length : 7;
+    const pointCount = Number(calculatorSummary?.poleCount ?? 2034);
+    const totalEnergyKwh = Number(calculatorSummary?.totalEnergyKwh ?? 155107.18);
+    const totalEnergyMwh = Number(calculatorSummary?.totalEnergyMwh ?? 155.11);
+    const unifiedCo2 = Number(calculatorSummary?.annualCo2SavingsTons ?? 99.3).toFixed(1);
+
+    const targetTitle = isCampus
+      ? `مشروع «نحو حرم جامعي أخضر» — التقرير الشامل لحرم جامعة قنا والمواقع الـ ${siteCount} (${pointCount.toLocaleString("en-US")} نقطة مكانية)`
+      : site?.name ?? "موقع خلف كلية الصيدلة — جامعة قنا";
+
+    const fallbackReport = {
+      executiveSummary: `يمثل مشروع «نحو حرم جامعي أخضر» دراسة تطبيقية متكاملة لتوظيف نظم المعلومات الجغرافية (GIS) في تخطيط منظومات الطاقة الشمسية داخل حرم جامعة قنا، حيث شمل التحليل المكاني ${pointCount.toLocaleString("en-US")} نقطة صالحة من أصل 2,178 نقطة (بعد استبعاد 144 نقطة NoData)، بإنتاج سنوي إجمالي يبلغ ${totalEnergyKwh.toLocaleString("en-US")} kWh (${totalEnergyMwh.toFixed(2)} MWh/سنة) ووفر كربوني سنوي يبلغ ~${unifiedCo2} طن CO₂، بالتكامل مع ${siteCount} مواقع استراتيجية داخل حدود الحرم (3 مواقع مرصودة ميدانياً عبر SW Maps و4 مواقع مقترحة من التحليل المكاني GIS).`,
+      spatialEvaluation: `أظهر نموذج الملاءمة المكانية متعدد المعايير (Weighte_va) تركز الفئة الثالثة (عالية الملاءمة) بنسبة 50.1% بواقع 1,019 نقطة وإنتاج 100,657.01 kWh/سنة، تليها الفئة الثانية (متوسطة) بنسبة 31.1% (632 نقطة)، والفئة الأولى (منخفضة) بنسبة 17.8% (362 نقطة)، بينما حققت الفئة الرابعة (عالية الملاءمة جداً) 21 نقطة بأعلى متوسط إنتاجي (131.90 kWh/نقطة). وعلى مستوى المواقع السبعة، تتصدر المواقع المرصودة عبر SW Maps (خلف كلية الصيدلة كاختيار أول، خلف كلية الطب البشري، والمدينة الجامعية) تليها المواقع المقترحة عبر GIS (المكتبة المركزية، المستشفى الجامعي، كلية التربية النوعية، وكلية الحقوق).`,
+      climateAndTopographyNotes: `يتمتع حرم جامعة قنا بإشعاع أفقي كلي (GHI) يتراوح بين 2,200 و2,350 kWh/m²/سنة وساعات ذروة شمسية بين 6.2 و6.8 ساعة/يوم، مع زاوية ميل مثالية تتراوح بين 25° و27° باتجاه الجنوب. وتراوح الارتفاعات الطبوغرافية (DEM) بين أقل من 81 م في مسارات التصريف والسيول المستبعدة هندسياً إلى 107 م في القطاع الشمالي الشرقي، مما يقلل أعمال التسوية ويحافظ على استقرار المنشآت الشمسية.`,
+      engineeringStrengths: [
+        `وفرة الإشعاع الشمسي المباشر (2,400–2,600 kWh/m²/سنة) واستواء الأسطح الخرسانية في المواقع السبعة المرصودة والمقترحة.`,
+        `دقة التوقيع المكاني بدمج 3 مواقع مرصودة ميدانياً ببرنامج SW Maps مع 4 مواقع مقترحة من التحليل المكاني GIS داخل حدود الحرم.`,
+        `تبريد هوائي طبيعي بفضل الرياح السائدة الشمالية الغربية (3.5–5.5 م/ث) مما يحد من الفواقد الحرارية صيفاً.`,
+        `انخفاض تكلفة الربط الكهربائي لقرب المواقع ذات الأولوية من محولات التوزيع القائمة (T1–T3) بجهد 11/0.4 kV.`,
+      ],
+      environmentalChallenges: [
+        `ارتفاع درجات الحرارة صيفاً حتى 42°C (متوسط يونيو 35.07°C) وما يصاحبه من انخفاض نسبي في كفاءة الخلايا الكهروضوئية.`,
+        `تأثير ترسب الغبار والأتربة (Soiling Effect) نتيجة البيئة الصحراوية الجافة (رطوبة 20%–40%).`,
+        `تأثير التظليل الجزئي في الممرات الضيقة والنطاقات المنخفضة (<81 م) المعرضة لتجمع مياه السيول.`,
+      ],
+      gridIntegrationPlan: `يعتمد المخطط على تكامل الوحدات الموزعة للنقاط المكانية الـ ${pointCount.toLocaleString("en-US")} مع محطات الأسطح الكهروضوئية في المواقع السبعة داخل الحرم الجامعي، مع ربطها بمحولات التوزيع الرئيسية (محول الصيدلة والقطاع المركزي T1، محطة الطب البشري T2، ومحول المدينة الجامعية T3) لتقليل مفاقيد الجهد والكابلات.`,
+      financialAndCarbonImpact: `يحقق المشروع إنتاجاً سنوياً قدره ${totalEnergyKwh.toLocaleString("en-US")} kWh (${totalEnergyMwh.toFixed(2)} MWh/سنة) على مستوى النقاط المكانية، بما يعادل خفضاً سنوياً موحداً في الانبعاثات الكربونية بنحو ~${unifiedCo2} طن CO₂/سنة، فضلاً عن القدرة الإضافية لأسطح المباني السبعة التي تسهم في تخفيف أحمال الذروة النهارية بجامعة قنا.`,
+      recommendations: [
+        `البدء بالمرحلة التنفيذية الأولى في المواقع المرصودة ميدانياً عبر SW Maps (خلف كلية الصيدلة، خلف كلية الطب البشري، والمدينة الجامعية) لارتفاع جاهزيتها وملاءمتها.`,
+        `اعتماد زاوية تثبيت ثابتة بين 25° و27° باتجاه الجنوب لتعظيم الحصاد السنوي للإشعاع الشمسي في مناخ قنا.`,
+        `تطبيق برنامج دوري لتنظيف الألواح الشمسية من الغبار (خصوصاً في أشهر الربيع مارس–أبريل) للحفاظ على معامل الأداء (PR = 75%).`,
+        `استبعاد النطاقات الطبوغرافية دون منسوب 81 م من أي منشآت أرضية تفادياً لمخاطر مسارات السيول.`,
+        `إدراج مبنى المكتبة المركزية والمستشفى الجامعي وكلية التربية النوعية وكلية الحقوق ضمن المرحلة الثانية بعد المراجعة الإنشائية النهائية للأسطح.`,
+      ],
+    };
+
+    const sendFallback = (executiveOverride?: string) => {
+      res.json({
+        report: {
+          siteName: targetTitle,
+          siteCode: isCampus ? "QNA-GREEN-2034" : site?.code ?? "QNA-SITE",
+          generatedAt: new Date().toLocaleDateString("ar-EG", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          }),
+          suitabilityScore: isCampus ? 92.9 : site?.suitabilityScore ?? 97.9,
+          ...fallbackReport,
+          ...(executiveOverride ? { executiveSummary: executiveOverride } : {}),
+        },
+      });
+    };
+
     try {
-      const { scope, site, allSites, corridors, weights, calculatorSummary } = req.body ?? {};
       const ai = getGeminiClient();
-
-      const siteCount = Array.isArray(allSites) && allSites.length > 0 ? allSites.length : 7;
-      const pointCount = Number(calculatorSummary?.poleCount ?? 2034);
-      const totalEnergyKwh = Number(calculatorSummary?.totalEnergyKwh ?? 155107.18);
-      const totalEnergyMwh = Number(calculatorSummary?.totalEnergyMwh ?? 155.11);
-      const unifiedCo2 =
-        Number(calculatorSummary?.annualCo2SavingsTons ?? 99.3).toFixed(1);
-
-      const targetTitle =
-        scope === "campus"
-          ? `مشروع «نحو حرم جامعي أخضر» — التقرير الشامل لحرم جامعة قنا والمواقع الـ ${siteCount} (${pointCount.toLocaleString("en-US")} نقطة مكانية)`
-          : site?.name ?? "موقع مرشح داخل حرم جامعة قنا";
 
       const prompt = `أعدّ تقريراً فنياً وأكاديمياً متكاملاً بلغة عربية فصيحة وسليمة تماماً لمشروع التخرج «نحو حرم جامعي أخضر» في حرم جامعة قنا.
 نطاق التقرير: ${
-        scope === "campus"
+        isCampus
           ? `حرم جامعة قنا بالكامل والمواقع السبعة (${siteCount} مواقع: 3 مرصودة ميدانياً عبر SW Maps و4 مقترحة عبر التحليل المكاني GIS) إلى جانب ${pointCount.toLocaleString("en-US")} نقطة مكانية`
           : `تقييم الموقع المحدد: ${site?.name}`
       }
 
-${scope !== "campus" && site ? `تفاصيل الموقع المحدد:\n${JSON.stringify(site, null, 2)}` : ""}
+${!isCampus && site ? `تفاصيل الموقع المحدد:\n${JSON.stringify(site, null, 2)}` : ""}
 
 ملخص المواقع السبعة بالحرم (3 رصد ميداني SW Maps + 4 مقترحة من التحليل المكاني GIS):
 ${JSON.stringify((allSites ?? []).slice(0, 8), null, 2)}
@@ -415,34 +457,25 @@ ${JSON.stringify(calculatorSummary ?? {}, null, 2)}
         },
       });
 
-      const parsed = JSON.parse((response.text ?? "{}").trim()) as Record<string, unknown>;
-      const isCampus = scope === "campus";
-
-      const fallbackReport = {
-        executiveSummary: `يمثل مشروع «نحو حرم جامعي أخضر» دراسة تطبيقية متكاملة لتوظيف نظم المعلومات الجغرافية (GIS) في تخطيط منظومات الطاقة الشمسية داخل حرم جامعة قنا، حيث شمل التحليل المكاني ${pointCount.toLocaleString("en-US")} نقطة صالحة من أصل 2,178 نقطة (بعد استبعاد 144 نقطة NoData)، بإنتاج سنوي إجمالي يبلغ ${totalEnergyKwh.toLocaleString("en-US")} kWh (${totalEnergyMwh.toFixed(2)} MWh/سنة) ووفر كربوني سنوي يبلغ ~${unifiedCo2} طن CO₂، بالتكامل مع ${siteCount} مواقع استراتيجية داخل حدود الحرم (3 مواقع مرصودة ميدانياً عبر SW Maps و4 مواقع مقترحة من التحليل المكاني GIS).`,
-        spatialEvaluation: `أظهر نموذج الملاءمة المكانية متعدد المعايير (Weighte_va) تركز الفئة الثالثة (عالية الملاءمة) بنسبة 50.1% بواقع 1,019 نقطة وإنتاج 100,657.01 kWh/سنة، تليها الفئة الثانية (متوسطة) بنسبة 31.1% (632 نقطة)، والفئة الأولى (منخفضة) بنسبة 17.8% (362 نقطة)، بينما حققت الفئة الرابعة (عالية الملاءمة جداً) 21 نقطة بأعلى متوسط إنتاجي (131.90 kWh/نقطة). وعلى مستوى المواقع السبعة، تتصدر المواقع المرصودة عبر SW Maps (خلف كلية الصيدلة، خلف كلية الطب البشري، والمدينة الجامعية) تليها المواقع المقترحة عبر GIS (المكتبة المركزية، المستشفى الجامعي، كلية التربية النوعية، وكلية الحقوق).`,
-        climateAndTopographyNotes: `يتمتع حرم جامعة قنا بإشعاع أفقي كلي (GHI) يتراوح بين 2,200 و2,350 kWh/m²/سنة وساعات ذروة شمسية بين 6.2 و6.8 ساعة/يوم، مع زاوية ميل مثالية تتراوح بين 25° و27° باتجاه الجنوب. وتراوح الارتفاعات الطبوغرافية (DEM) بين أقل من 81 م في مسارات التصريف والسيول المستبعدة هندسياً إلى 107 م في القطاع الشمالي الشرقي، مما يقلل أعمال التسوية ويحافظ على استقرار المنشآت الشمسية.`,
-        engineeringStrengths: [
-          `وفرة الإشعاع الشمسي المباشر (2,400–2,600 kWh/m²/سنة) واستواء الأسطح الخرسانية في المواقع السبعة المرصودة والمقترحة.`,
-          `دقة التوقيع المكاني بدمج 3 مواقع مرصودة ميدانياً ببرنامج SW Maps مع 4 مواقع مقترحة من التحليل المكاني GIS داخل حدود الحرم.`,
-          `تبريد هوائي طبيعي بفضل الرياح السائدة الشمالية الغربية (3.5–5.5 م/ث) مما يحد من الفواقد الحرارية صيفاً.`,
-          `انخفاض تكلفة الربط الكهربائي لقرب المواقع ذات الأولوية من محولات التوزيع القائمة (T1–T3) بجهد 11/0.4 kV.`,
-        ],
-        environmentalChallenges: [
-          `ارتفاع درجات الحرارة صيفاً حتى 42°C (متوسط يونيو 35.07°C) وما يصاحبه من انخفاض نسبي في كفاءة الخلايا الكهروضوئية.`,
-          `تأثير ترسب الغبار والأتربة (Soiling Effect) نتيجة البيئة الصحراوية الجافة (رطوبة 20%–40%).`,
-          `تأثير التظليل الجزئي في الممرات الضيقة والنطاقات المنخفضة (<81 م) المعرضة لتجمع مياه السيول.`,
-        ],
-        gridIntegrationPlan: `يعتمد المخطط على تكامل الوحدات الموزعة للنقاط المكانية الـ ${pointCount.toLocaleString("en-US")} مع محطات الأسطح الكهروضوئية في المواقع السبعة داخل الحرم الجامعي، مع ربطها بمحولات التوزيع الرئيسية (محول الصيدلة والقطاع المركزي T1، محطة الطب البشري T2، ومحول المدينة الجامعية T3) لتقليل مفاقيد الجهد والكابلات.`,
-        financialAndCarbonImpact: `يحقق المشروع إنتاجاً سنوياً قدره ${totalEnergyKwh.toLocaleString("en-US")} kWh (${totalEnergyMwh.toFixed(2)} MWh/سنة) على مستوى النقاط المكانية، بما يعادل خفضاً سنوياً موحداً في الانبعاثات الكربونية بنحو ~${unifiedCo2} طن CO₂/سنة، فضلاً عن القدرة الإضافية لأسطح المباني السبعة التي تسهم في تخفيف أحمال الذروة النهارية بجامعة قنا.`,
-        recommendations: [
-          `البدء بالمرحلة التنفيذية الأولى في المواقع المرصودة ميدانياً عبر SW Maps (خلف كلية الصيدلة، خلف كلية الطب البشري، والمدينة الجامعية) لارتفاع جاهزيتها وملاءمتها.`,
-          `اعتماد زاوية تثبيت ثابتة بين 25° و27° باتجاه الجنوب لتعظيم الحصاد السنوي للإشعاع الشمسي في مناخ قنا.`,
-          `تطبيق برنامج دوري لتنظيف الألواح الشمسية من الغبار (خصوصاً في أشهر الربيع مارس–أبريل) للحفاظ على معامل الأداء (PR = 75%).`,
-          `استبعاد النطاقات الطبوغرافية دون منسوب 81 م من أي منشآت أرضية تفادياً لمخاطر مسارات السيول.`,
-          `إدراج مبنى المكتبة المركزية والمستشفى الجامعي وكلية التربية النوعية وكلية الحقوق ضمن المرحلة الثانية بعد المراجعة الإنشائية النهائية للأسطح.`,
-        ],
-      };
+      const rawModelText = (response.text ?? "").trim();
+      let parsed: Record<string, unknown> | null = null;
+      try {
+        const strippedJson = rawModelText
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/, "");
+        parsed = JSON.parse(strippedJson) as Record<string, unknown>;
+      } catch (parseErr) {
+        console.error("[/api/gis/report] Non-JSON model response:", {
+          error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+          preview: rawModelText.slice(0, 300),
+        });
+        const cleanedPlain = sanitizeArabicText(
+          rawModelText.replace(/<[^>]+>/g, " ").replace(/```/g, ""),
+          isCampus
+        );
+        sendFallback(!hasCorruptedArabic(cleanedPlain) ? cleanedPlain : undefined);
+        return;
+      }
 
       const cleanStr = (val: unknown, fb: string) => {
         const s = sanitizeArabicText(typeof val === "string" ? val : "", isCampus);
@@ -492,13 +525,15 @@ ${JSON.stringify(calculatorSummary ?? {}, null, 2)}
             month: "long",
             day: "numeric",
           }),
-          suitabilityScore: isCampus ? 92.9 : site?.suitabilityScore ?? 90,
+          suitabilityScore: isCampus ? 92.9 : site?.suitabilityScore ?? 97.9,
           ...reportBody,
         },
       });
     } catch (err) {
-      const { status, message } = formatGeminiError(err);
-      res.status(status).json({ error: message });
+      console.error("[/api/gis/report] Error generating report, returning fallback:", {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      sendFallback();
     }
   });
 

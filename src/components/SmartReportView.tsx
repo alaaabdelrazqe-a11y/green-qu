@@ -262,7 +262,9 @@ ${report.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n')}
 
             <section className="space-y-1.5">
               <h3 className="text-sm font-bold text-slate-900">01. الملخص التنفيذي</h3>
-              <p className="text-sm leading-relaxed text-slate-700">{report.executiveSummary}</p>
+              <p className="text-sm leading-relaxed text-slate-700 whitespace-pre-line">
+                {report.executiveSummary}
+              </p>
             </section>
 
             <section className="space-y-1.5">
