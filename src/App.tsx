@@ -10,6 +10,7 @@ import { ScenarioSimulatorPanel } from './components/ScenarioSimulatorPanel';
 import { SiteInspector } from './components/SiteInspector';
 import { SmartReportView } from './components/SmartReportView';
 import { ScientificCriteriaCard } from './components/ScientificCriteriaCard';
+import { SpatialSuitabilityCriteriaView } from './components/SpatialSuitabilityCriteriaView';
 import { SuitabilityMapCard } from './components/SuitabilityMapCard';
 import { TopBuildingsComparisonCard } from './components/TopBuildingsComparisonCard';
 import {
@@ -40,13 +41,21 @@ import {
   scoreAndRankSites,
 } from './utils/suitability';
 
-type WorkspaceTab = 'overview' | 'map' | 'climate' | 'scenarios' | 'data' | 'report';
+type WorkspaceTab =
+  | 'overview'
+  | 'map'
+  | 'suitability-criteria'
+  | 'climate'
+  | 'scenarios'
+  | 'data'
+  | 'report';
 type MapSidebarTab = 'assistant' | 'multimodal';
 type MapSubTab = 'all' | 'suitability' | 'interactive';
 
 const NAV_TABS: { id: WorkspaceTab; label: string }[] = [
   { id: 'overview', label: 'نظرة عامة' },
   { id: 'map', label: 'الخرائط المكانية' },
+  { id: 'suitability-criteria', label: 'معايير الملاءمة' },
   { id: 'climate', label: 'المعايير والمناخ' },
   { id: 'scenarios', label: 'السيناريوهات والحاسبة' },
   { id: 'data', label: 'المباني والنتائج' },
@@ -169,8 +178,8 @@ export default function App() {
     const focusSite = targetSite ?? topSite;
 
     const defaultExecutive = isCampus
-      ? `يمثل مشروع «حرم قنا الأخضر | Green QU» دراسة تطبيقية متكاملة لتوظيف نظم المعلومات الجغرافية (GIS) في تخطيط منظومات الطاقة الشمسية داخل حرم جامعة قنا، حيث شمل التحليل ${pointCount.toLocaleString('en-US')} نقطة مكانية صالحة من أصل 2,178 نقطة (بعد استبعاد 144 نقطة NoData)، بإنتاج سنوي إجمالي يبلغ ${totalEnergyKwh.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kWh (${totalEnergyMwh.toFixed(2)} MWh/سنة) ووفر كربوني سنوي يبلغ ~${unifiedCo2} طن CO₂، بالتكامل مع ${siteCount} مواقع داخل حدود الحرم (3 مواقع رصد ميداني عبر SW Maps و4 مواقع مقترحة من التحليل المكاني GIS).`
-      : `يقدّم هذا التقرير تقييماً فنياً ومكانياً لـ «${focusSite?.name ?? 'موقع خلف كلية الصيدلة — جامعة قنا'}» (${focusSite?.code ?? 'SW-PHM-01'}) بدرجة ملاءمة ${focusSite?.suitabilityScore ?? 97.9}/100 (${focusSite?.tier ?? 'عالية الملاءمة جداً'})، وبمساحة صافية متاحة تبلغ ${(focusSite?.usableAreaSqm ?? 3420).toLocaleString('en-US')} م² وقدرة مركبة متوقعة ${focusSite?.capacityKw ?? 600} kWp وإنتاج سنوي يقدّر بنحو ${(focusSite?.annualOutputMwh ?? 1150).toLocaleString('en-US')} MWh/سنة، وذلك ضمن منظومة حرم قنا الأخضر (7 مواقع و2,034 نقطة بإنتاج 155,107.18 kWh/سنة).`;
+      ? `يمثل مشروع «حرم جامعة قنا الأخضر | Green QU» دراسة تطبيقية متكاملة لتوظيف نظم المعلومات الجغرافية (GIS) في تخطيط منظومات الطاقة الشمسية داخل حرم جامعة قنا، حيث شمل التحليل ${pointCount.toLocaleString('en-US')} نقطة مكانية صالحة من أصل 2,178 نقطة (بعد استبعاد 144 نقطة NoData)، بإنتاج سنوي إجمالي يبلغ ${totalEnergyKwh.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kWh (${totalEnergyMwh.toFixed(2)} MWh/سنة) ووفر كربوني سنوي يبلغ ~${unifiedCo2} طن CO₂، بالتكامل مع ${siteCount} مواقع داخل حدود الحرم (3 مواقع رصد ميداني عبر SW Maps و4 مواقع مقترحة من التحليل المكاني GIS).`
+      : `يقدّم هذا التقرير تقييماً فنياً ومكانياً لـ «${focusSite?.name ?? 'موقع خلف كلية الصيدلة — جامعة قنا'}» (${focusSite?.code ?? 'SW-PHM-01'}) بدرجة ملاءمة ${focusSite?.suitabilityScore ?? 97.9}/100 (${focusSite?.tier ?? 'عالية الملاءمة جداً'})، وبمساحة صافية متاحة تبلغ ${(focusSite?.usableAreaSqm ?? 3420).toLocaleString('en-US')} م² وقدرة مركبة متوقعة ${focusSite?.capacityKw ?? 600} kWp وإنتاج سنوي يقدّر بنحو ${(focusSite?.annualOutputMwh ?? 1150).toLocaleString('en-US')} MWh/سنة، وذلك ضمن منظومة حرم جامعة قنا الأخضر | Green QU (7 مواقع و2,034 نقطة بإنتاج 155,107.18 kWh/سنة).`;
 
     return {
       siteName: isCampus
@@ -357,14 +366,14 @@ export default function App() {
           >
             <img
               src="/assets/aistudio/photo_2026-12-15_00-18-39_d8fa77c2.jpg"
-              alt="شعار حرم قنا الأخضر | Green QU"
+              alt="شعار حرم جامعة قنا الأخضر | Green QU"
               className="w-9 h-9 rounded-lg object-contain bg-white border border-slate-200 shrink-0"
             />
-            <span>حرم قنا الأخضر | Green QU</span>
+            <span>حرم جامعة قنا الأخضر | Green QU</span>
           </button>
 
           {/* Zone 2: Clean single-line navigation links */}
-          <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600">
+          <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-xs xl:text-sm font-medium text-slate-600">
             {NAV_TABS.map((tab) => (
               <button
                 key={tab.id}
@@ -419,7 +428,7 @@ export default function App() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="space-y-1 max-w-3xl">
               <h1 className="text-xl sm:text-2xl font-bold text-slate-900 leading-snug [text-wrap:balance]">
-                حرم قنا الأخضر | Green QU
+                حرم جامعة قنا الأخضر | Green QU
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 منظومة دعم القرار الجغرافي لحرم جامعة قنا بمحافظة قنا: تحليل شبكة الطرق (2,178 نقطة) وأسطح الكليات وفق 6 معايير مكانية وبيانات ArcGIS Pro.
@@ -718,6 +727,8 @@ export default function App() {
           </section>
         )}
 
+        {activeTab === 'suitability-criteria' && <SpatialSuitabilityCriteriaView />}
+
         {activeTab === 'climate' && <ClimateTopographyPanel />}
 
         {activeTab === 'scenarios' && (
@@ -788,7 +799,7 @@ export default function App() {
       <footer className="border-t border-slate-200 bg-white mt-8 no-print">
         <div className="max-w-[1440px] mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
           <span>
-            حرم قنا الأخضر | Green QU — المنصة الذكية للطاقة الشمسية ونظم المعلومات الجغرافية
+            حرم جامعة قنا الأخضر | Green QU — المنصة الذكية للطاقة الشمسية ونظم المعلومات الجغرافية
           </span>
           <span>
             الإحداثيات: UTM Zone 36N · 26.1948°N, 32.7442°E · محافظة قنا
